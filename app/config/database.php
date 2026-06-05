@@ -86,3 +86,7 @@ class Database {
         return $this->connection->lastInsertId();
     }
 }
+
+function getDBConnection() {
+    return Database::getInstance()->getConnection();
+}

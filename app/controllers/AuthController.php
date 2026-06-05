@@ -117,4 +117,43 @@ class AuthController {
             exit;
         }
     }
+    
+    public function requireFinance() {
+        $this->requireAuth();
+        if ($_SESSION['role'] !== 'admin' && $_SESSION['role'] !== 'finance') {
+            $_SESSION['error'] = '访问被拒绝，需要财务或管理员权限';
+            header('Location: /dashboard');
+            exit;
+        }
+    }
+    
+    public function requireChannelPartner() {
+        $this->requireAuth();
+        if ($_SESSION['role'] !== 'admin' && $_SESSION['role'] !== 'channel_partner') {
+            $_SESSION['error'] = '访问被拒绝，需要渠道商或管理员权限';
+            header('Location: /dashboard');
+            exit;
+        }
+    }
+    
+    public function requireAdminOrFinance() {
+        $this->requireAuth();
+        if ($_SESSION['role'] !== 'admin' && $_SESSION['role'] !== 'finance') {
+            $_SESSION['error'] = '访问被拒绝，需要财务或管理员权限';
+            header('Location: /dashboard');
+            exit;
+        }
+    }
+    
+    public function isAdmin() {
+        return isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
+    }
+    
+    public function isFinance() {
+        return isset($_SESSION['role']) && $_SESSION['role'] === 'finance';
+    }
+    
+    public function isChannelPartner() {
+        return isset($_SESSION['role']) && $_SESSION['role'] === 'channel_partner';
+    }
 }

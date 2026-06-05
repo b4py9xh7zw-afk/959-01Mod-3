@@ -21,6 +21,17 @@
                         <span class="text-gray-700">欢迎，<strong><?php echo htmlspecialchars($_SESSION['username']); ?></strong></span>
                         <a href="/dashboard" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">仪表板</a>
                         <a href="/dashboard/licenses" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">许可证</a>
+                        <?php if ($_SESSION['role'] === 'admin' || $_SESSION['role'] === 'finance'): ?>
+                            <a href="/channel_partners" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">渠道商</a>
+                            <a href="/commissions" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">佣金</a>
+                            <a href="/settlements" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">结算单</a>
+                        <?php endif; ?>
+                        <?php if ($_SESSION['role'] === 'channel_partner'): ?>
+                            <a href="/channel_partners/customers" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">我的客户</a>
+                            <a href="/commissions/my" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">我的佣金</a>
+                            <a href="/settlements/my" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">我的结算</a>
+                            <a href="/channel_partners/profile" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">我的资料</a>
+                        <?php endif; ?>
                         <?php if ($_SESSION['role'] === 'admin'): ?>
                             <a href="/dashboard/users" class="px-4 py-2 text-gray-700 hover:text-blue-600 transition-colors">用户管理</a>
                         <?php endif; ?>
