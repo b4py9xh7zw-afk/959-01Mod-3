@@ -192,13 +192,77 @@ class ChannelPartnerController {
             $partnerId = $_GET['partner_id'] ?? $partnerId;
         }
         
+        $search = $_GET['search'] ?? null;
+        $status = $_GET['status'] ?? null;
+        
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = 20;
         $offset = ($page - 1) * $perPage;
         
-        $licenses = $this->licenseModel->findByChannelPartnerId($partnerId, $perPage, $offset);
-        $total = $this->licenseModel->countByChannelPartnerId($partnerId);
-        $totalPages = ceil($total / $perPage);
+        $licenses = $this->licenseModel->findByChannelPartnerId($partnerId, 1000, 0);
+        
+        $customers = [];
+        $customerLicenses = [];
+        $totalAmount = 0;
+        $totalCommission = 0;
+        $totalLicenses = count($licenses);
+        
+        foreach ($licenses as $lic) {
+            if ($status && $lic['status'] !== $status) {
+                continue;
+            }
+            
+            $matchSearch = true;
+            if ($search) {
+                $searchLower = strtolower($search);
+                $nameMatch = stripos($lic['customer_name'] ?? '', $searchLower) !== false;
+                $emailMatch = stripos($lic['customer_email'] ?? '', $searchLower) !== false;
+                $companyMatch = stripos($lic['customer_company'] ?? '', $searchLower) !== false;
+                $matchSearch = $nameMatch || $emailMatch || $companyMatch;
+            }
+            
+            if (!$matchSearch) {
+                continue;
+            }
+            
+            $customerEmail = $lic['customer_email'] ?? $lic['email'];
+            $customerName = $lic['customer_name'] ?? $lic['username'];
+            
+            if (!isset($customers[$customerEmail])) {
+                $customers[$customerEmail] = [
+                    'id' => md5($customerEmail),
+                    'customer_name' => $customerName,
+                    'customer_email' => $customerEmail,
+                    'customer_company' => $lic['customer_company'] ?? '',
+                    'license_count' => 0,
+                    'total_amount' => 0,
+                    'total_commission' => 0,
+                    'first_order_at' => $lic['created_at']
+                ];
+                $customerLicenses[md5($customerEmail)] = [];
+            }
+            
+            $comm = $this->commissionModel->findByLicenseId($lic['id']);
+            $commAmount = 0;
+            foreach ($comm as $c) {
+                $commAmount += $c['commission_amount'] ?? 0;
+            }
+            
+            $customers[$customerEmail]['license_count']++;
+            $customers[$customerEmail]['total_amount'] += $lic['final_amount'];
+            $customers[$customerEmail]['total_commission'] += $commAmount;
+            if (strtotime($lic['created_at']) < strtotime($customers[$customerEmail]['first_order_at'])) {
+                $customers[$customerEmail]['first_order_at'] = $lic['created_at'];
+            }
+            
+            $lic['commission_amount'] = $commAmount;
+            $customerLicenses[md5($customerEmail)][] = $lic;
+            
+            $totalAmount += $lic['final_amount'];
+            $totalCommission += $commAmount;
+        }
+        
+        $totalCustomers = count($customers);
         
         $partner = $this->channelPartnerModel->findByUserId($partnerId);
         

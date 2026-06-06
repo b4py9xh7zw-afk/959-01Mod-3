@@ -36,7 +36,7 @@ class LicenseController {
             $originalAmount = $_POST['original_amount'] ?? 0;
             $discountRate = $_POST['discount_rate'] ?? 0;
             $customerOwnerId = $_POST['customer_owner_id'] ?? null;
-            $isRenewal = isset($_POST['is_renewal']) ? 1 : 0;
+            $isRenewal = isset($_POST['is_renewal']) ? (int)$_POST['is_renewal'] : 0;
             $renewalAmount = $_POST['renewal_amount'] ?? 0;
             
             if (empty($productName)) {
@@ -113,8 +113,7 @@ class LicenseController {
         } elseif ($this->authController->isAdmin() || $this->authController->isFinance()) {
             $canView = true;
         } elseif ($this->authController->isChannelPartner()) {
-            $channelPartner = $this->channelPartnerModel->findByUserId($_SESSION['user_id']);
-            if ($channelPartner && $license['channel_partner_id'] == $channelPartner['id']) {
+            if ($license['channel_partner_id'] == $_SESSION['user_id']) {
                 $canView = true;
             }
         }

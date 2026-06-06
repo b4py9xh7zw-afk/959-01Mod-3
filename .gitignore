@@ -1,10 +1,11 @@
 # Dependencies
 vendor/
-composer.lock
 
 # Environment
 .env
 .env.local
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -20,6 +21,11 @@ Thumbs.db
 # Logs
 *.log
 logs/
+storage/logs/
+
+# PHP caches
+.phpunit.result.cache
+.php-cs-fixer.cache
 
 # Database
 *.sqlite
@@ -31,3 +37,4 @@ uploads/*
 
 # Docker
 .docker/
+docker-compose.override.yml

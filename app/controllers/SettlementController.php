@@ -232,7 +232,7 @@ class SettlementController {
             $adjustmentType = $_POST['adjustment_type'] ?? null;
             $amount = $_POST['amount'] ?? 0;
             $reason = $_POST['reason'] ?? '';
-            $commissionId = $_POST['commission_id'] ?? null;
+            $commissionIds = $_POST['commission_ids'] ?? '';
             
             if (empty($adjustmentType) || empty($amount) || empty($reason)) {
                 $_SESSION['error'] = '调整类型、金额和原因是必填项';
@@ -241,20 +241,39 @@ class SettlementController {
             }
             
             try {
-                $this->settlementModel->addAdjustment($id, [
-                    'commission_id' => $commissionId,
-                    'adjusted_by' => $_SESSION['user_id'],
-                    'adjustment_type' => $adjustmentType,
-                    'amount' => $amount,
-                    'reason' => $reason
-                ]);
+                $commissionIdArray = [];
+                if (!empty($commissionIds)) {
+                    $commissionIdArray = array_filter(array_map('intval', explode(',', $commissionIds)));
+                }
                 
-                $_SESSION['success'] = '调整已添加，原因已记录';
+                if (empty($commissionIdArray)) {
+                    $this->settlementModel->addAdjustment($id, [
+                        'commission_id' => null,
+                        'adjusted_by' => $_SESSION['user_id'],
+                        'adjustment_type' => $adjustmentType,
+                        'amount' => $amount,
+                        'reason' => $reason
+                    ]);
+                } else {
+                    $perCommissionAmount = $amount / count($commissionIdArray);
+                    foreach ($commissionIdArray as $cid) {
+                        $this->settlementModel->addAdjustment($id, [
+                            'commission_id' => $cid,
+                            'adjusted_by' => $_SESSION['user_id'],
+                            'adjustment_type' => $adjustmentType,
+                            'amount' => $perCommissionAmount,
+                            'reason' => $reason
+                        ]);
+                    }
+                }
+                
+                $adjustCount = empty($commissionIdArray) ? 1 : count($commissionIdArray);
+                $_SESSION['success'] = "已添加 {$adjustCount} 条调整记录，原因已永久保存";
                 header('Location: /settlements/view?id=' . $id);
                 exit;
             } catch (Exception $e) {
                 error_log("Settlement adjust error: " . $e->getMessage());
-                $_SESSION['error'] = '添加调整失败';
+                $_SESSION['error'] = '添加调整失败: ' . $e->getMessage();
                 header('Location: /settlements/adjust?id=' . $id);
                 exit;
             }
